@@ -18,9 +18,9 @@ El código que construye el conjunto y entrena los modelos está en [vulnerabili
 
 | Archivo | Contenido |
 |---|---|
-| `muestras.jsonl` | Un flujo por línea, con sus representaciones R1, R2 y R3 y sus etiquetas. |
-| `variantes.jsonl` | Una variante insertada por línea: familia, estilo, fuente, CWE y app anfitriona. |
-| `anfitrionas.jsonl` | Las apps de F-Droid usadas como anfitrionas, con su versión y su enlace. |
+| `datos/muestras.jsonl` | Un flujo por línea, con sus representaciones R1, R2 y R3 y sus etiquetas. |
+| `datos/variantes.jsonl` | Una variante insertada por línea: familia, estilo, fuente, CWE y app anfitriona. |
+| `datos/anfitrionas.jsonl` | Las apps de F-Droid usadas como anfitrionas, con su versión y su enlace. |
 
 El conjunto no incluye archivos APK. Las apps anfitrionas se distribuyen en F-Droid con sus propias licencias. Las variantes se regeneran con el código de vulnerability-detection (`python -m vulnflow dataset build`).
 
@@ -90,7 +90,7 @@ El conjunto no incluye archivos APK. Las apps anfitrionas se distribuyen en F-Dr
 ```python
 import json
 
-with open("muestras.jsonl", encoding="utf-8") as fh:
+with open("datos/muestras.jsonl", encoding="utf-8") as fh:
     muestras = [json.loads(linea) for linea in fh]
 
 # Solo las rutas principales: 2058 flujos que forman los 1029 pares.
