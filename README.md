@@ -1,10 +1,18 @@
 # FlowTwins
 
-Conjunto de pares de flujos de información insertados en aplicaciones Android reales de F-Droid. En cada par, las dos variantes comparten el origen y el destino del dato y difieren solo en una condición: la variante `pos` tiene `vuln = 1` y la variante `neg` tiene `vuln = 0`. En las familias de exposición e inyección, esa condición decide si el flujo incumple la política de seguridad; en las de validez (`V_*`), decide si el flujo que reporta FlowDroid ocurre realmente.
+## Qué es
 
-FlowTwins se construyó para entrenar y evaluar clasificadores de alertas de análisis estático que deben distinguir flujos con el mismo origen y destino. Es una de las contribuciones de la tesis *Detección de Vulnerabilidades en Aplicaciones Android mediante Análisis Estático de Flujos de Información y Modelos Transformer* (Universidad Nacional de San Agustín de Arequipa, 2026).
+FlowTwins es un conjunto de pares de flujos de información insertados en aplicaciones Android reales de F-Droid. Las dos variantes de cada par comparten el origen y el destino del dato y difieren solo en una condición. Por ejemplo, en la familia `E_BROADCAST` las dos variantes envían el identificador del dispositivo con `sendBroadcast()`, pero en una el Intent es implícito y en la otra está restringido con `setPackage`.
 
-Código que genera el conjunto y entrena los modelos: https://github.com/PrincceMH/vulnerability-detection
+La variante `pos` tiene `vuln = 1` y la variante `neg` tiene `vuln = 0`. En las familias de exposición e inyección, la condición decide si el flujo incumple la política de seguridad. En las familias de validez (`V_*`), decide si el flujo que reporta FlowDroid ocurre realmente.
+
+## Para qué sirve
+
+- Entrenar y evaluar clasificadores de alertas de análisis estático que deben distinguir flujos con el mismo origen y destino.
+- Medir qué información necesita un clasificador para separar las dos variantes: el origen y el destino (R1), la ruta del dato (R2) o el contexto del componente y del manifiesto (R3).
+- Evaluar la generalización ante aplicaciones o familias de vulnerabilidades no vistas durante el entrenamiento.
+
+El código que construye el conjunto y entrena los modelos está en [vulnerability-detection](https://github.com/PrincceMH/vulnerability-detection).
 
 ## Contenido
 
@@ -12,24 +20,26 @@ Código que genera el conjunto y entrena los modelos: https://github.com/Princce
 |---|---|
 | `muestras.jsonl` | Un flujo por línea, con sus representaciones R1, R2 y R3 y sus etiquetas. |
 | `variantes.jsonl` | Una variante insertada por línea: familia, estilo, fuente, CWE y app anfitriona. |
-| `anfitrionas.jsonl` | Las apps de F-Droid usadas como anfitrionas, con su versión. |
+| `anfitrionas.jsonl` | Las apps de F-Droid usadas como anfitrionas, con su versión y su enlace. |
 
-El conjunto no incluye archivos APK. Las apps anfitrionas se distribuyen en F-Droid con sus propias licencias, y las variantes se regeneran con el código del repositorio anterior (`python -m vulnflow dataset build`).
+El conjunto no incluye archivos APK. Las apps anfitrionas se distribuyen en F-Droid con sus propias licencias. Las variantes se regeneran con el código de vulnerability-detection (`python -m vulnflow dataset build`).
 
 ## Cifras
 
-- Pares completos (variante `pos` y `neg`): 1029
-- Flujos en esos pares: 2058
-- Apps anfitrionas: 115
-- Familias: 12
-- Tipos de debilidad (CWE) cubiertos: 7
-- Muestras en total, incluidas las rutas secundarias: 4294
+| Dato | Valor |
+|---|---:|
+| Pares completos (variante `pos` y `neg`) | 1029 |
+| Flujos en esos pares | 2058 |
+| Apps anfitrionas | 115 |
+| Familias | 12 |
+| Tipos de debilidad (CWE) | 7 |
+| Muestras en total, incluidas las rutas secundarias | 4294 |
 
 | Familia | Pares | Diferencia entre las variantes |
 |---|---:|---|
 | E_BROADCAST | 108 | Mismo sendBroadcast(): Intent implícito frente a Intent restringido al propio paquete. |
 | E_LOG_GUARD | 105 | Log.d incondicional frente a Log.d protegido por Log.isLoggable(DEBUG), desactivado por defecto. |
-| V_INFEASIBLE | 105 | Análisis insensible a caminos: reporta un sumidero protegido por una condición imposible. |
+| V_INFEASIBLE | 105 | Análisis insensible a caminos: reporta un destino protegido por una condición imposible. |
 | V_ARRAY | 103 | FlowDroid no distingue posiciones de un arreglo: reporta el flujo aunque se registre otra celda. |
 | E_NETWORK | 102 | Misma conexión: URL http:// (texto claro) frente a https://. |
 | V_LIST | 102 | Las colecciones se contaminan completas: se reporta el flujo aunque se lea otro elemento. |
@@ -62,16 +72,16 @@ El conjunto no incluye archivos APK. Las apps anfitrionas se distribuyen en F-Dr
 |---|---|
 | `sample_id` | Identificador del flujo. |
 | `app_id`, `group` | APK que contiene el flujo y app anfitriona; las particiones se hacen por `group`. |
-| `pair_id`, `case_id` | Par al que pertenece el flujo y caso que agrupa los estilos de un mismo par. |
+| `pair_id`, `case_id` | Par al que pertenece el flujo y caso que agrupa los tres estilos de un mismo par. |
 | `variant` | `pos` (`vuln = 1`) o `neg` (`vuln = 0`). |
 | `primary` | `true` si es la ruta principal del flujo insertado. |
-| `family`, `family_group` | Familia del par y su grupo. |
+| `family`, `family_group` | Familia del par y su grupo: exposición, inyección o validez. |
 | `style` | Forma de la inserción: `inline`, `helper` o `field`. |
 | `source_key`, `source_category`, `sink_category` | Fuente del dato y categorías de origen y destino. |
 | `cwe` | Debilidad asociada a la regla de la política. |
 | `labels` | `v` (el flujo es válido), `s` (incumple la política) y `vuln` (ambas cosas a la vez). |
 | `reps` | Representaciones: `R1` (origen y destino), `R2` (R1 y la ruta) y `R3` (R2 y el contexto del destino). |
-| `rep_meta` | Datos de la construcción de las representaciones (longitud, recortes). |
+| `rep_meta` | Datos de la construcción de las representaciones (longitud y recortes). |
 | `measured_level` | Primera representación en la que difieren las dos variantes del par. |
 | `expected_level`, `evidence` | Nivel en el que se espera la diferencia y dónde está la evidencia. |
 
@@ -82,10 +92,12 @@ import json
 
 with open("muestras.jsonl", encoding="utf-8") as fh:
     muestras = [json.loads(linea) for linea in fh]
-pares = [m for m in muestras if m["primary"]]
+
+# Solo las rutas principales: 2058 flujos que forman los 1029 pares.
+principales = [m for m in muestras if m["primary"]]
 ```
 
-En la tesis, las particiones se hicieron por app anfitriona (`group`) y por familia, con las semillas 13 y 29. El código del repositorio anterior las reproduce.
+Para evaluar sin filtración, las particiones se hacen por app anfitriona (`group`) o por familia. vulnerability-detection las reproduce con las semillas 13 y 29.
 
 ## Licencia
 
@@ -95,4 +107,11 @@ Los datos se distribuyen bajo Creative Commons Atribución 4.0 Internacional (CC
 
 Mariños Hilario, P. Y. (2026). *Detección de Vulnerabilidades en Aplicaciones Android mediante Análisis Estático de Flujos de Información y Modelos Transformer* [Tesis de pregrado]. Universidad Nacional de San Agustín de Arequipa.
 
-Conjunto exportado el 14/12/2026.
+```bibtex
+@misc{marinos2026flowtwins,
+  author = {Mariños Hilario, Princce Yorwin},
+  title  = {Detección de Vulnerabilidades en Aplicaciones Android mediante Análisis Estático de Flujos de Información y Modelos Transformer},
+  year   = {2026},
+  note   = {Tesis de pregrado, Universidad Nacional de San Agustín de Arequipa. Conjunto FlowTwins: https://github.com/PrincceMH/flowtwins}
+}
+```
